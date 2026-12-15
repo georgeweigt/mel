@@ -71,9 +71,8 @@ void print_char(int c);
 uint32_t read_word(void);
 void trace(int k);
 void load_program(char *filename);
-char *load_track(char *s);
-char *load_word(char *s, uint32_t *p);
-char *readfile(char *filename);
+int load_track(FILE *f);
+uint32_t load_word(FILE *f);
 
 int
 main(int argc, char *argv[])
@@ -297,67 +296,61 @@ trace(int k)
 void
 load_program(char *filename)
 {
-	char *buf, *s;
-	buf = readfile(filename);
-	if (buf == NULL)
+	FILE *f;
+	f = fopen(filename, "r");
+	if (f == NULL)
 		exit(1);
-	s = buf;
-	while (*s)
-		s = load_track(s);
-	free(buf);
+	while (load_track(f))
+		;
+	fclose(f);
 }
 
-char *
-load_track(char *s)
+int
+load_track(FILE *f)
 {
-	int i, k;
-	uint32_t c = 0, w;
+	int c, i, k;
+	uint32_t chk = 0, w;
 
-	while (isspace(*s))
-		s++;
+	do {
+		c = fgetc(f);
+		if (c < 0)
+			return 0;
+	} while (isspace(c));
 
-	if (*s == 0)
-		return s;
-
-	if (*s++ != 'v')
+	if (c != 'v')
 		exit(1);
 
-	s = load_word(s, &w);
+	w = load_word(f);
 
 	k = 64 * (w >> 8 & 0x3f);
 
 	for (i = 0; i < 64; i++) {
-
-		s = load_word(s, &w);
+		w = load_word(f);
 		mem[k++] = w;
-
-		// checksum was 29 bits instead of 30 to avoid arithmetic overflow
-
-		c += w & 0x7ffffffe; // sign bit not protected
-		c += c >> 29;
-		c &= 0x3ffffffe; // 29 bits
+		chk += w & 0x7fffffff; // mask off sign bit
+		chk += chk >> 29;
+		chk &= 0x3ffffffe; // 29 bit result
 	}
 
-	s = load_word(s, &w);
+	w = load_word(f);
 
-	if (c ^ w)
+	if (w ^ chk)
 		printf("checksum error\n");
 
-	return s;
+	return 1;
 }
 
-char *
-load_word(char *s, uint32_t *p)
+uint32_t
+load_word(FILE *f)
 {
 	int c;
 	uint32_t w = 0;
 
-	while (isspace(*s))
-		s++;
+	do
+		c = fgetc(f);
+	while (isspace(c));
 
-	while (*s != '\'') {
-
-		c = *s++;
+	while (c != '\'') {
 
 		w <<= 4;
 
@@ -397,59 +390,9 @@ load_word(char *s, uint32_t *p)
 		default:
 			exit(1);
 		}
+
+		c = fgetc(f);
 	}
 
-	*p = w;
-
-	return s + 1;
-}
-
-char *
-readfile(char *filename)
-{
-	int fd, n;
-	char *buf;
-	off_t t;
-
-#ifndef O_BINARY
-#define O_BINARY 0
-#endif
-
-	fd = open(filename, O_RDONLY | O_BINARY);
-
-	if (fd < 0)
-		return NULL;
-
-	t = lseek(fd, 0, SEEK_END);
-
-	if (t < 0 || t > 1000000) {
-		close(fd);
-		return NULL;
-	}
-
-	if (lseek(fd, 0, SEEK_SET)) {
-		close(fd);
-		return NULL;
-	}
-
-	n = (int) t;
-
-	buf = malloc(n + 1);
-
-	if (buf == NULL) {
-		close(fd);
-		return NULL;
-	}
-
-	if (read(fd, buf, n) != n) {
-		close(fd);
-		free(buf);
-		return NULL;
-	}
-
-	close(fd);
-
-	buf[n] = '\0';
-
-	return buf;
+	return w;
 }
