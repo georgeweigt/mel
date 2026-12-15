@@ -55,10 +55,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include <stdint.h>
-#include <fcntl.h>
-#include <unistd.h>
 #include <ctype.h>
 
 uint32_t mem[4096]; // main memory
