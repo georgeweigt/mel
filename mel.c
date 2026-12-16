@@ -324,9 +324,9 @@ load_track(FILE *f)
 	for (i = 0; i < 64; i++) {
 		w = load_word(f);
 		mem[k++] = w;
-		chk += w & 0x7fffffff; // mask off sign bit
-		chk += chk >> 29;
-		chk &= 0x3ffffffe; // 29 bit result
+		chk += w & 0x7fffffff; // clear sign bit
+		chk += (chk & 0xc0000000) >> 29; // add high bits
+		chk &= 0x3fffffff; // clear high bits
 	}
 
 	w = load_word(f);
