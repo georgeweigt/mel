@@ -1,6 +1,6 @@
 [The Story of Mel](https://georgeweigt.github.io/nather.pdf)
 
-[LGP-30.zip](https://georgeweigt.github.io/LGP-30.zip)
+[LGP-30.zip](https://georgeweigt.github.io/LGP-30.zip) LGP-30 Programming Manual from 1957 and other ancient artifacts
 
 Program `mel.c` runs Mel Kaye's blackjack program `bkjck.tx` by simulating an LGP-30 computer.
 
